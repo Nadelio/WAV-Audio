@@ -1,0 +1,1 @@
+clang ./src/* -Iinclude -Ivendor -o ./build/wav-audio.exe && ./build/wav-audio.exe
