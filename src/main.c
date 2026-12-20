@@ -1,18 +1,27 @@
 #define _CRT_SECURE_NO_WARNINGS
+
 #include "audio.h"
 
 int main(void) {
-	char data[512] = { 0 }; //? 256 16-bit samples
+	i32 frequency = 44100;
+	i32 seconds = 4;
+	u32 data_size = frequency * seconds * 2; //? multiply by 2 for the 2 bytes per sample
+	u8* data = (u8*)calloc(data_size, 1);
+	if(data == NULL) {
+		fprintf(stderr, "Failed to allocate audio data.\n");
+		return 1;
+	}
 
 	FILE* output = fopen("output/output.wav", "wb");
 	if(output == NULL) {
 		perror("Failed to open file: 'output/output.wav'");
+		free(data);
 		return 1;
 	}
 
 	fprintf(output, "RIFF"); //? magic file identifier
 
-	u32 riff_size = sizeof(data) + (sizeof(data) & 1) + 24 + 4 + 8; //? +24 for metadata header, +4 for the "WAVE" bytes, +8 for data chunk header
+	u32 riff_size = data_size + (data_size & 1) + 24 + 4 + 8; //? +24 for metadata header, +4 for the "WAVE" bytes, +8 for data chunk header
 	u8 filesize[4] = {
 		riff_size & 0xFF,
 		(riff_size >> 8) & 0xFF,
@@ -28,8 +37,8 @@ int main(void) {
 		.block_size = 16, //? bytes
 		.audio_format = 1, //? PCM integer
 		.num_channels = 1,
-		.frequency = 44100, //? standarad frequency
-		.bytes_per_sec = 44100 * (1 * 16 / 8), //? freq * bytes_per_block
+		.frequency = frequency, //? in Hertz
+		.bytes_per_sec = frequency * (1 * 16 / 8), //? frequency * bytes_per_block
 		.bytes_per_block = 1 * 16 / 8, //? (num_channels * bits_per_sample) / 8
 		.bits_per_sample = 16
 	};
@@ -37,10 +46,12 @@ int main(void) {
 	int result = write_metadata(&meta, output); //? write metadata to file
 	if(result == -1) {
 		fprintf(stderr, "Output file stream or metadata header struct is NULL.\n");
+		free(data);
 		fclose(output);
 		return 1;
 	} else if(result != 0) {
 		fprintf(stderr, "Failed to write metadata to file %d times.\n", result);
+		free(data);
 		fclose(output);
 		return 1;
 	}
@@ -49,30 +60,38 @@ int main(void) {
 
 	//? write size of data chunk
 	u8 chunk_size[4] = {
-		sizeof(data) & 0xFF,
-		(sizeof(data) >> 8) & 0xFF,
-		(sizeof(data) >> 16) & 0xFF,
-		(sizeof(data) >> 24) & 0xFF
+		data_size & 0xFF,
+		(data_size >> 8) & 0xFF,
+		(data_size >> 16) & 0xFF,
+		(data_size >> 24) & 0xFF
 	};
 	fwrite(chunk_size, 1, 4, output);
 
-	//?                sizeof(data) / sample size in bytes (2 bytes)
-	for(u32 i = 0; i < (sizeof(data) / 2); i++) { //? generate sampled data
-		// --- Generate Sample Step ---
-		i16 sample = 0; //? samples are signed, so need to treat samples as signed ints
-
-		// --- Serialize Step ---
-		u16 bits = (u16)sample; //? get raw sample data for writing
-		data[2 * i] = bits & 0xFF; //? low byte
-		data[(2 * i) + 1] = bits >> 8; //? high byte
-	}
-
-	if(fwrite(data, 1, sizeof(data) / sizeof(data[0]), output) != sizeof(data)) { //? write sample data
-		perror("Failed during writing samples");
+	u32 offset = 0;
+	if (
+		//? add notes
+		beep(data, data_size, &offset, meta.frequency, SAW, G5, 0.25, 0.25) != 0 || //? note 1
+	    beep(data, data_size, &offset, meta.frequency, SAW, C5, 0.25, 0.25) != 0 || //? note 2
+		beep(data, data_size, &offset, meta.frequency, SAW, D5, 0.25, 0.25) != 0 || //? note 3
+		beep(data, data_size, &offset, meta.frequency, SAW, C5, 0.25, 0.25) != 0 || //? ...
+		beep(data, data_size, &offset, meta.frequency, SAW, G5, 0.25, 0.25) != 0 ||
+		beep(data, data_size, &offset, meta.frequency, SAW, D5, 0.25, 0.25) != 0 ||
+		beep(data, data_size, &offset, meta.frequency, SAW, G5, 0.25, 0.25) != 0
+	) {
+		fprintf(stderr, "Failed to generate audio.\n");
+		free(data);
 		fclose(output);
 		return 1;
 	}
 
+	if(fwrite(data, 1, data_size, output) != data_size) { //? write sample data
+		perror("Failed during writing samples");
+		free(data);
+		fclose(output);
+		return 1;
+	}
+
+	free(data);
 	fclose(output);
 	return 0;
 }
