@@ -37,7 +37,7 @@ int main(void) {
 		.block_size = 16, //? bytes
 		.audio_format = 1, //? PCM integer
 		.num_channels = 1,
-		.frequency = frequency, //? in Hertz
+		.frequency = frequency, //? sample rate in Hertz
 		.bytes_per_sec = frequency * (1 * 16 / 8), //? frequency * bytes_per_block
 		.bytes_per_block = 1 * 16 / 8, //? (num_channels * bits_per_sample) / 8
 		.bits_per_sample = 16
@@ -68,15 +68,16 @@ int main(void) {
 	fwrite(chunk_size, 1, 4, output);
 
 	u32 offset = 0;
+	f64 volume = 0.10;
 	if (
 		//? add notes
-		beep(data, data_size, &offset, meta.frequency, SAW, G5, 0.25, 0.25) != 0 || //? note 1
-	    beep(data, data_size, &offset, meta.frequency, SAW, C5, 0.25, 0.25) != 0 || //? note 2
-		beep(data, data_size, &offset, meta.frequency, SAW, D5, 0.25, 0.25) != 0 || //? note 3
-		beep(data, data_size, &offset, meta.frequency, SAW, C5, 0.25, 0.25) != 0 || //? ...
-		beep(data, data_size, &offset, meta.frequency, SAW, G5, 0.25, 0.25) != 0 ||
-		beep(data, data_size, &offset, meta.frequency, SAW, D5, 0.25, 0.25) != 0 ||
-		beep(data, data_size, &offset, meta.frequency, SAW, G5, 0.25, 0.25) != 0
+		beep(data, data_size, &offset, meta.frequency, SAW, G5, volume, 0.25) != 0 || //? note 1
+	    beep(data, data_size, &offset, meta.frequency, SAW, C5, volume, 0.25) != 0 || //? note 2
+		beep(data, data_size, &offset, meta.frequency, SAW, D5, volume, 0.25) != 0 || //? note 3
+		beep(data, data_size, &offset, meta.frequency, SAW, C5, volume, 0.25) != 0 || //? ...
+		beep(data, data_size, &offset, meta.frequency, SAW, G5, volume, 0.25) != 0 ||
+		beep(data, data_size, &offset, meta.frequency, SAW, D5, volume, 0.25) != 0 ||
+		beep(data, data_size, &offset, meta.frequency, SAW, G5, volume, 0.25) != 0
 	) {
 		fprintf(stderr, "Failed to generate audio.\n");
 		free(data);

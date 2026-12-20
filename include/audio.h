@@ -94,9 +94,9 @@ typedef struct {
 #define E4 329.63
 #define F4 349.23
 #define FS4 369.99
-#define G4 392
+#define G4 392.0
 #define GS4 415.3
-#define A4 440
+#define A4 440.0
 #define AS4 466.16
 #define B4 493.88
 
